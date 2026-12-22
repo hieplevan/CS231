@@ -89,6 +89,7 @@ export default function CompareModelsPage() {
             modelId: m.id,
             feature,
             file: selectedFile,
+            imageUrl: imagePreviewUrl,
             imageName,
             expectedHint,
             params: { ...modelParams[m.id] },

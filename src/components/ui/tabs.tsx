@@ -47,7 +47,7 @@ function TabsList({
   return (
     <div
       className={cn(
-        "inline-flex h-11 items-center justify-center rounded-lg bg-muted p-1 text-muted-foreground",
+        "inline-flex min-h-10 h-auto items-center justify-center gap-1 rounded-lg bg-muted p-1 text-muted-foreground",
         className
       )}
       {...props}
@@ -67,7 +67,7 @@ function TabsTrigger({
       type="button"
       onClick={() => ctx?.onValueChange(value)}
       className={cn(
-        "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-3.5 py-2 text-sm font-medium transition-all cursor-pointer",
+        "inline-flex min-w-0 items-center justify-center gap-1 whitespace-nowrap truncate rounded-md px-2 py-1.5 text-xs sm:text-sm font-medium transition-all cursor-pointer",
         active
           ? "bg-background text-foreground shadow-xs"
           : "hover:text-foreground",

@@ -163,6 +163,14 @@ export function FeatureVisualizer({
           dst[i * 4 + 1] = Math.round(mag * 0.85);
           dst[i * 4 + 2] = Math.round(mag * 1.0);
           dst[i * 4 + 3] = 255;
+        } else if (feature === "clahe_sobel") {
+          // Pseudo-RGB Early Fusion preview: R=Grayscale, G=contrast-boosted, B=Sobel edge
+          const gNorm = gray[i] / 255;
+          const boosted = Math.min(255, Math.round(Math.pow(gNorm, 0.75) * 255));
+          dst[i * 4] = Math.round(gray[i]);
+          dst[i * 4 + 1] = boosted;
+          dst[i * 4 + 2] = Math.round(mag);
+          dst[i * 4 + 3] = 255;
         } else {
           // hog_hsv hybrid background
           const val = gray[i] / 255;
@@ -175,6 +183,10 @@ export function FeatureVisualizer({
         }
       }
       ctx.putImageData(out, 0, 0);
+
+      if (feature === "clahe_sobel") {
+        return;
+      }
 
       // Draw HOG cell orientation lines
       const cell = 12;

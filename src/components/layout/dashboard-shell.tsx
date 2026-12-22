@@ -57,19 +57,19 @@ const NAV_GROUPS: NavGroup[] = [
     title: "Demo Mô hình",
     items: [
       {
-        label: "Feature + SVM",
+        label: MODELS_CONFIG.svm.shortName,
         href: "/models/svm",
         icon: Cpu,
         tag: "ML",
       },
       {
-        label: "CNN Model 1",
+        label: MODELS_CONFIG["cnn-1"].shortName,
         href: "/models/cnn-1",
         icon: Layers,
         tag: "CNN",
       },
       {
-        label: "CNN Model 2",
+        label: MODELS_CONFIG["cnn-2"].shortName,
         href: "/models/cnn-2",
         icon: Sparkles,
         tag: "CNN",
@@ -95,9 +95,9 @@ const NAV_GROUPS: NavGroup[] = [
 
 const ROUTE_TITLES: Record<string, { section: string; title: string }> = {
   "/": { section: "Tổng quan", title: "Dashboard" },
-  "/models/svm": { section: "Demo Mô hình", title: "Feature + SVM" },
-  "/models/cnn-1": { section: "Demo Mô hình", title: "CNN Model 1" },
-  "/models/cnn-2": { section: "Demo Mô hình", title: "CNN Model 2" },
+  "/models/svm": { section: "Demo Mô hình", title: MODELS_CONFIG.svm.shortName },
+  "/models/cnn-1": { section: "Demo Mô hình", title: MODELS_CONFIG["cnn-1"].shortName },
+  "/models/cnn-2": { section: "Demo Mô hình", title: MODELS_CONFIG["cnn-2"].shortName },
   "/compare": { section: "Phân tích", title: "Đối chiếu mô hình" },
   "/integration": { section: "Hệ thống", title: "Tích hợp API" },
 };

@@ -11,6 +11,7 @@ export interface InferenceRequest {
   modelId: ModelId;
   feature: FeatureType;
   file?: File | null;
+  imageUrl?: string;
   imageName: string;
   expectedHint?: BrainClassId;
   params: Record<string, string | number | boolean>;
@@ -22,6 +23,12 @@ export interface ClassProbability {
   viLabel: string;
   probability: number; // 0..100
   color: string;
+}
+
+export interface InferenceVisualizations {
+  grayscale: string;
+  clahe: string;
+  sobel: string;
 }
 
 export interface InferenceResult {
@@ -37,6 +44,7 @@ export interface InferenceResult {
   mode: "mock" | "live";
   timestamp: string;
   heatmapFocus: { x: number; y: number; r: number };
+  visualizations?: InferenceVisualizations;
 }
 
 function hashString(str: string): number {
@@ -59,24 +67,35 @@ export async function runModelInference(
   const modelCfg = MODELS_CONFIG[req.modelId];
 
   // Khi bạn đã có backend Python (FastAPI / Flask), chỉ cần đặt NEXT_PUBLIC_API_BASE_URL
-  if (apiBase && req.file) {
-    const formData = new FormData();
-    formData.append("file", req.file);
-    formData.append("model_id", req.modelId);
-    formData.append("feature", req.feature);
-    formData.append("params", JSON.stringify(req.params));
+  if (apiBase && (req.file || req.imageUrl)) {
+    try {
+      let uploadBlob: Blob | null = req.file ?? null;
+      if (!uploadBlob && req.imageUrl) {
+        const imgRes = await fetch(req.imageUrl);
+        if (imgRes.ok) uploadBlob = await imgRes.blob();
+      }
+      if (uploadBlob) {
+        const formData = new FormData();
+        formData.append("file", uploadBlob, req.imageName || "mri.png");
+        formData.append("model_id", req.modelId);
+        formData.append("feature", req.feature);
+        formData.append("params", JSON.stringify(req.params));
 
-    const res = await fetch(`${apiBase}${modelCfg.apiEndpoint}`, {
-      method: "POST",
-      body: formData,
-    });
+        const res = await fetch(`${apiBase}${modelCfg.apiEndpoint}`, {
+          method: "POST",
+          body: formData,
+        });
 
-    if (res.ok) {
-      const data = await res.json();
-      return {
-        ...data,
-        mode: "live",
-      };
+        if (res.ok) {
+          const data = await res.json();
+          return {
+            ...data,
+            mode: "live",
+          };
+        }
+      }
+    } catch {
+      // Fallback smoothly to mock when backend is offline or checkpoint is missing
     }
   }
 
@@ -96,7 +115,9 @@ export async function runModelInference(
   const modelBoost =
     req.modelId === "cnn-2" ? 93.5 : req.modelId === "cnn-1" ? 89.2 : 83.6;
   const featureBoost =
-    req.feature === "hog_hsv"
+    req.feature === "clahe_sobel"
+      ? 2.4
+      : req.feature === "hog_hsv"
       ? 2.1
       : req.feature === "hog"
       ? 1.2
@@ -264,25 +285,59 @@ export async function runBatchInference(
   await new Promise((r) => setTimeout(r, 650));
 
   for (const item of items) {
-    const seed = hashString(`${item.name}-${modelId}-${feature}`);
-    const roll = (seed % 100) / 100;
-    const isCorrect = roll < targetAcc;
-
     const gtIdx = classIndexMap[item.groundTruth];
-    const predIdx = isCorrect
-      ? gtIdx
-      : (gtIdx + 1 + (seed % 2)) % BRAIN_CLASSES.length;
-    const predicted = BRAIN_CLASSES[predIdx].id;
+    let predicted: BrainClassId | null = null;
+    let confidence = 0;
+    let latencyMs = 0;
 
+    if (process.env.NEXT_PUBLIC_API_BASE_URL && (item.file || item.previewUrl)) {
+      try {
+        let uploadBlob: Blob | null = item.file ?? null;
+        if (!uploadBlob && item.previewUrl.startsWith("/")) {
+          const imgRes = await fetch(item.previewUrl);
+          if (imgRes.ok) uploadBlob = await imgRes.blob();
+        }
+        if (uploadBlob) {
+          const formData = new FormData();
+          formData.append("file", uploadBlob, item.name || "mri.png");
+          formData.append("model_id", modelId);
+          formData.append("feature", feature);
+          formData.append("params", "{}");
+          const res = await fetch(
+            `${process.env.NEXT_PUBLIC_API_BASE_URL}${modelCfg.apiEndpoint}`,
+            { method: "POST", body: formData }
+          );
+          if (res.ok) {
+            const data = await res.json();
+            predicted = data.predictedClass.id as BrainClassId;
+            confidence = Number(data.predictedClass.probability);
+            latencyMs = Number(data.inferenceTimeMs);
+          }
+        }
+      } catch {
+        // Fallback to deterministic mock for this item
+      }
+    }
+
+    if (!predicted) {
+      const seed = hashString(`${item.name}-${modelId}-${feature}`);
+      const roll = (seed % 100) / 100;
+      const isCorrect = roll < targetAcc;
+      const predIdx = isCorrect
+        ? gtIdx
+        : (gtIdx + 1 + (seed % 2)) % BRAIN_CLASSES.length;
+      predicted = BRAIN_CLASSES[predIdx].id;
+      confidence = isCorrect
+        ? Number((84 + (seed % 14)).toFixed(1))
+        : Number((54 + (seed % 22)).toFixed(1));
+      latencyMs = Math.max(
+        15,
+        modelCfg.benchmark.avgLatencyMs + ((seed % 15) - 7)
+      );
+    }
+
+    const predIdx = classIndexMap[predicted];
     matrix[gtIdx][predIdx] += 1;
-
-    const confidence = isCorrect
-      ? Number((84 + (seed % 14)).toFixed(1))
-      : Number((54 + (seed % 22)).toFixed(1));
-    const latencyMs = Math.max(
-      15,
-      modelCfg.benchmark.avgLatencyMs + ((seed % 15) - 7)
-    );
     totalLatency += latencyMs;
 
     rows.push({

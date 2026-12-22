@@ -154,8 +154,10 @@ export function ModelWorkspace({ modelId }: ModelWorkspaceProps) {
     if (featureParam && model.supportedFeatures.includes(featureParam)) {
       setSelectedFeature(featureParam);
       setResult(null);
+    } else {
+      setSelectedFeature(model.defaultFeature);
     }
-  }, [featureParam, model.supportedFeatures]);
+  }, [featureParam, model.supportedFeatures, model.defaultFeature]);
 
   // Load saved batch result for this model if available
   React.useEffect(() => {
@@ -180,7 +182,7 @@ export function ModelWorkspace({ modelId }: ModelWorkspaceProps) {
         setImageName(saved.imageName ?? "mri.png");
         setResult(saved.result);
         setActiveSampleId(null);
-        setInspectTab(saved.feature === "original" ? "heatmap" : "feature");
+        setInspectTab(saved.modelId === "cnn-2" ? "feature" : saved.feature === "original" ? "heatmap" : "feature");
       }
     }
   }, [historyId, modelId, getHistoryItem]);
@@ -324,6 +326,7 @@ export function ModelWorkspace({ modelId }: ModelWorkspaceProps) {
               modelId,
               feature: feat,
               file: selectedFile,
+              imageUrl: imagePreviewUrl,
               imageName: imageName || "uploaded_mri.png",
               expectedHint,
               params,
@@ -359,13 +362,14 @@ export function ModelWorkspace({ modelId }: ModelWorkspaceProps) {
         modelId,
         feature: selectedFeature,
         file: selectedFile,
+        imageUrl: imagePreviewUrl,
         imageName: imageName || "uploaded_mri.png",
         expectedHint,
         params,
       });
       setResult(res);
       setAllFeatureResults([]);
-      setInspectTab(selectedFeature === "original" ? "heatmap" : "feature");
+      setInspectTab(modelId === "cnn-2" ? "feature" : selectedFeature === "original" ? "heatmap" : "feature");
 
       const thumbnailUrl = await createThumbnailDataUrl(imagePreviewUrl);
       addHistoryItem({
@@ -703,76 +707,99 @@ export function ModelWorkspace({ modelId }: ModelWorkspaceProps) {
             </CardContent>
           </Card>
 
-          {/* Card 2: Feature Selection (HOG / HSV / etc. + Run All) */}
+          {/* Card 2: Feature Selection (fixed summary for single-feature models like cnn-2) */}
           <Card>
             <CardHeader className="pb-2.5">
               <div className="flex items-center justify-between gap-2">
                 <CardTitle className="text-lg">
-                  2. Chọn Feature
+                  {model.supportedFeatures.length === 1
+                    ? "2. Đặc trưng đầu vào (Cố định)"
+                    : "2. Chọn Feature"}
                 </CardTitle>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setRunAllFeatures((prev) => !prev);
-                    setResult(null);
-                    setAllFeatureResults([]);
-                    setAllBatchResults([]);
-                  }}
-                  className={cn(
-                    "rounded-lg border px-3 py-1 text-xs font-bold transition-all cursor-pointer",
-                    runAllFeatures
-                      ? "border-primary bg-primary text-primary-foreground shadow-xs"
-                      : "border-primary/40 bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground"
-                  )}
-                >
-                  {runAllFeatures ? "✓ Tất cả Feature" : "Chọn tất cả Feature"}
-                </button>
+                {model.supportedFeatures.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setRunAllFeatures((prev) => !prev);
+                      setResult(null);
+                      setAllFeatureResults([]);
+                      setAllBatchResults([]);
+                    }}
+                    className={cn(
+                      "rounded-lg border px-3 py-1 text-xs font-bold transition-all cursor-pointer",
+                      runAllFeatures
+                        ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                        : "border-primary/40 bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground"
+                    )}
+                  >
+                    {runAllFeatures ? "✓ Tất cả Feature" : "Chọn tất cả Feature"}
+                  </button>
+                )}
               </div>
             </CardHeader>
             <CardContent className="space-y-3">
-              <div className="grid grid-cols-2 gap-2">
-                {model.supportedFeatures.map((featId) => {
-                  const feat = FEATURE_OPTIONS[featId];
-                  const active = runAllFeatures || selectedFeature === featId;
-                  return (
-                    <button
-                      key={featId}
-                      type="button"
-                      onClick={() => {
-                        setRunAllFeatures(false);
-                        setSelectedFeature(featId);
-                        setResult(null);
-                        setAllFeatureResults([]);
-                      }}
-                      className={cn(
-                        "flex flex-col items-start rounded-lg border px-3 py-2.5 text-left transition-all cursor-pointer",
-                        active
-                          ? "border-primary bg-primary/5 ring-1 ring-primary"
-                          : "border-border hover:border-primary/40 hover:bg-muted/40"
-                      )}
-                    >
-                      <div className="flex w-full items-center justify-between gap-1.5">
-                        <span className="text-sm font-semibold">
-                          {feat.shortLabel}
-                        </span>
-                        <span
-                          className={cn(
-                            "rounded px-1.5 py-0.5 text-[10px] font-medium",
-                            active
-                              ? "bg-primary text-primary-foreground"
-                              : "bg-muted text-muted-foreground"
-                          )}
-                        >
-                          {feat.badge}
-                        </span>
-                      </div>
-                      <p className="mt-1 truncate w-full text-xs text-muted-foreground">
-                        {feat.vectorDim}
-                      </p>
-                    </button>
-                  );
-                })}
-              </div>
+              {model.supportedFeatures.length === 1 ? (
+                <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-semibold">
+                      {FEATURE_OPTIONS[model.defaultFeature].label}
+                    </span>
+                    <span className="shrink-0 rounded bg-primary px-1.5 py-0.5 text-[10px] font-medium text-primary-foreground">
+                      {FEATURE_OPTIONS[model.defaultFeature].badge}
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Ch0: <strong>Grayscale</strong> · Ch1: <strong>CLAHE</strong> · Ch2: <strong>Sobel Edge</strong>
+                  </p>
+                  <p className="font-mono text-xs text-muted-foreground">
+                    {FEATURE_OPTIONS[model.defaultFeature].vectorDim}
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-2">
+                  {model.supportedFeatures.map((featId) => {
+                    const feat = FEATURE_OPTIONS[featId];
+                    const active = runAllFeatures || selectedFeature === featId;
+                    return (
+                      <button
+                        key={featId}
+                        type="button"
+                        onClick={() => {
+                          setRunAllFeatures(false);
+                          setSelectedFeature(featId);
+                          setResult(null);
+                          setAllFeatureResults([]);
+                        }}
+                        className={cn(
+                          "flex flex-col items-start rounded-lg border px-3 py-2.5 text-left transition-all cursor-pointer",
+                          active
+                            ? "border-primary bg-primary/5 ring-1 ring-primary"
+                            : "border-border hover:border-primary/40 hover:bg-muted/40"
+                        )}
+                      >
+                        <div className="flex w-full items-center justify-between gap-1.5">
+                          <span className="text-sm font-semibold">
+                            {feat.shortLabel}
+                          </span>
+                          <span
+                            className={cn(
+                              "rounded px-1.5 py-0.5 text-[10px] font-medium",
+                              active
+                                ? "bg-primary text-primary-foreground"
+                                : "bg-muted text-muted-foreground"
+                            )}
+                          >
+                            {feat.badge}
+                          </span>
+                        </div>
+                        <p className="mt-1 truncate w-full text-xs text-muted-foreground">
+                          {feat.vectorDim}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
 
               {/* Live Feature Preview Strip */}
               {imagePreviewUrl && !runAllFeatures && (
@@ -1397,57 +1424,127 @@ export function ModelWorkspace({ modelId }: ModelWorkspaceProps) {
                   </CardHeader>
                   <CardContent>
                     <Tabs value={inspectTab} onValueChange={setInspectTab}>
-                      <TabsList className="grid w-full grid-cols-3">
-                        <TabsTrigger value="feature">
-                          {result.featureLabel}
-                        </TabsTrigger>
-                        <TabsTrigger value="heatmap">Vùng chú ý</TabsTrigger>
-                        <TabsTrigger value="original">Ảnh gốc</TabsTrigger>
-                      </TabsList>
+                      {modelId === "cnn-2" ? (
+                        <>
+                          <TabsList className="grid w-full grid-cols-3 gap-1">
+                            <TabsTrigger value="feature">CLAHE</TabsTrigger>
+                            <TabsTrigger value="sobel">Sobel</TabsTrigger>
+                            <TabsTrigger value="original">Ảnh gốc</TabsTrigger>
+                          </TabsList>
 
-                      <TabsContent value="feature">
-                        <div className="aspect-square overflow-hidden rounded-xl border border-border bg-zinc-950 p-1">
-                          <FeatureVisualizer
-                            imageSrc={imagePreviewUrl}
-                            feature={result.feature}
-                            viewMode="feature"
-                          />
-                        </div>
-                        <p className="mt-2 text-xs text-muted-foreground">
-                          Bản đồ đặc trưng{" "}
-                          <strong>{FEATURE_OPTIONS[result.feature].label}</strong>{" "}
-                          được trích xuất từ ảnh đầu vào.
-                        </p>
-                      </TabsContent>
+                          <TabsContent value="feature">
+                            <div className="aspect-square overflow-hidden rounded-xl border border-border bg-zinc-950 p-1">
+                              {result.visualizations?.clahe ? (
+                                /* eslint-disable-next-line @next/next/no-img-element */
+                                <img
+                                  src={result.visualizations.clahe}
+                                  alt="Kênh CLAHE (OpenCV)"
+                                  className="h-full w-full rounded-lg object-contain"
+                                />
+                              ) : (
+                                <FeatureVisualizer
+                                  imageSrc={imagePreviewUrl}
+                                  feature="clahe_sobel"
+                                  viewMode="feature"
+                                />
+                              )}
+                            </div>
+                            <p className="mt-2 text-xs text-muted-foreground">
+                              <strong>Ch1 — CLAHE</strong> (clipLimit=2.0, 8×8) làm nổi bật tương phản cục bộ vùng lõi khối u.
+                            </p>
+                          </TabsContent>
 
-                      <TabsContent value="heatmap">
-                        <div className="aspect-square overflow-hidden rounded-xl border border-border bg-zinc-950 p-1">
-                          <FeatureVisualizer
-                            imageSrc={imagePreviewUrl}
-                            feature={result.feature}
-                            viewMode="heatmap"
-                            heatmapFocus={result.heatmapFocus}
-                          />
-                        </div>
-                        <p className="mt-2 text-xs text-muted-foreground">
-                          Mô phỏng vùng tập trung (Grad-CAM / ROI) mà mô hình{" "}
-                          {model.shortName} chú ý khi phân loại.
-                        </p>
-                      </TabsContent>
+                          <TabsContent value="sobel">
+                            <div className="aspect-square overflow-hidden rounded-xl border border-border bg-zinc-950 p-1">
+                              {result.visualizations?.sobel ? (
+                                /* eslint-disable-next-line @next/next/no-img-element */
+                                <img
+                                  src={result.visualizations.sobel}
+                                  alt="Kênh Sobel Edge (OpenCV)"
+                                  className="h-full w-full rounded-lg object-contain"
+                                />
+                              ) : (
+                                <FeatureVisualizer
+                                  imageSrc={imagePreviewUrl}
+                                  feature="hog"
+                                  viewMode="feature"
+                                />
+                              )}
+                            </div>
+                            <p className="mt-2 text-xs text-muted-foreground">
+                              <strong>Ch2 — Sobel Edge</strong> (Gaussian 3×3 + gradient) làm rõ ranh giới khối u (bảng màu Inferno).
+                            </p>
+                          </TabsContent>
 
-                      <TabsContent value="original">
-                        <div className="aspect-square overflow-hidden rounded-xl border border-border bg-zinc-950 p-1">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={imagePreviewUrl}
-                            alt="Original Brain MRI"
-                            className="h-full w-full rounded-lg object-contain"
-                          />
-                        </div>
-                        <p className="mt-2 text-xs text-muted-foreground">
-                          Ảnh MRI đầu vào gốc: {imageName}
-                        </p>
-                      </TabsContent>
+                          <TabsContent value="original">
+                            <div className="aspect-square overflow-hidden rounded-xl border border-border bg-zinc-950 p-1">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={result.visualizations?.grayscale ?? imagePreviewUrl}
+                                alt="Kênh Grayscale chuẩn hóa"
+                                className="h-full w-full rounded-lg object-contain"
+                              />
+                            </div>
+                            <p className="mt-2 text-xs text-muted-foreground">
+                              <strong>Ch0 — Grayscale</strong> chuẩn hóa vùng não [1%, 99.5%]: {imageName}
+                            </p>
+                          </TabsContent>
+                        </>
+                      ) : (
+                        <>
+                          <TabsList className="grid w-full grid-cols-3 gap-1">
+                            <TabsTrigger value="feature">
+                              {result.featureLabel}
+                            </TabsTrigger>
+                            <TabsTrigger value="heatmap">Vùng chú ý</TabsTrigger>
+                            <TabsTrigger value="original">Ảnh gốc</TabsTrigger>
+                          </TabsList>
+
+                          <TabsContent value="feature">
+                            <div className="aspect-square overflow-hidden rounded-xl border border-border bg-zinc-950 p-1">
+                              <FeatureVisualizer
+                                imageSrc={imagePreviewUrl}
+                                feature={result.feature}
+                                viewMode="feature"
+                              />
+                            </div>
+                            <p className="mt-2 text-xs text-muted-foreground">
+                              Bản đồ đặc trưng{" "}
+                              <strong>{FEATURE_OPTIONS[result.feature].label}</strong>{" "}
+                              được trích xuất từ ảnh đầu vào.
+                            </p>
+                          </TabsContent>
+
+                          <TabsContent value="heatmap">
+                            <div className="aspect-square overflow-hidden rounded-xl border border-border bg-zinc-950 p-1">
+                              <FeatureVisualizer
+                                imageSrc={imagePreviewUrl}
+                                feature={result.feature}
+                                viewMode="heatmap"
+                                heatmapFocus={result.heatmapFocus}
+                              />
+                            </div>
+                            <p className="mt-2 text-xs text-muted-foreground">
+                              Mô phỏng vùng tập trung (Grad-CAM / ROI) mà mô hình{" "}
+                              {model.shortName} chú ý khi phân loại.
+                            </p>
+                          </TabsContent>
+
+                          <TabsContent value="original">
+                            <div className="aspect-square overflow-hidden rounded-xl border border-border bg-zinc-950 p-1">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={imagePreviewUrl}
+                                alt="Original Brain MRI"
+                                className="h-full w-full rounded-lg object-contain"
+                              />
+                            </div>
+                            <p className="mt-2 text-xs text-muted-foreground">
+                              Ảnh MRI đầu vào gốc: {imageName}
+                            </p>
+                          </TabsContent>
+                        </>
+                      )}
                     </Tabs>
                   </CardContent>
                 </Card>

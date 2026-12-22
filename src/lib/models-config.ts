@@ -1,6 +1,11 @@
 export type ModelId = "svm" | "cnn-1" | "cnn-2";
 
-export type FeatureType = "hog" | "hsv" | "hog_hsv" | "original";
+export type FeatureType =
+  | "hog"
+  | "hsv"
+  | "hog_hsv"
+  | "clahe_sobel"
+  | "original";
 
 export interface FeatureOption {
   id: FeatureType;
@@ -84,6 +89,15 @@ export const FEATURE_OPTIONS: Record<FeatureType, FeatureOption> = {
     badge: "Hybrid",
     vectorDim: "2,276 dims",
   },
+  clahe_sobel: {
+    id: "clahe_sobel",
+    label: "3-Channel CV Fusion (Grayscale + CLAHE + Sobel)",
+    shortLabel: "CLAHE + Sobel",
+    description:
+      "Ghép 3 kênh đầu vào gồm ảnh MRI chuẩn hóa vùng não (Grayscale), tăng tương phản cục bộ (CLAHE) và biên cạnh (Sobel).",
+    badge: "3-Ch Early Fusion",
+    vectorDim: "224 × 224 × 3",
+  },
   original: {
     id: "original",
     label: "Ảnh MRI gốc (Raw / Grayscale)",
@@ -136,21 +150,21 @@ export const MODELS_CONFIG: Record<ModelId, ModelConfig> = {
   },
   "cnn-2": {
     id: "cnn-2",
-    name: "CNN Model 2",
-    shortName: "CNN Model 2",
+    name: "ResNet-18 + CV (CLAHE & Sobel)",
+    shortName: "ResNet-18 + CV",
     badgeVariant: "success",
     route: "/models/cnn-2",
     description:
-      "Mạng nơ-ron tích chập thứ hai, hỗ trợ đầu vào HOG, HSV hoặc ảnh MRI gốc.",
-    defaultFeature: "hsv",
-    supportedFeatures: ["hog", "hsv", "hog_hsv", "original"],
+      "Transfer Learning ResNet-18 kết hợp 3 kênh đặc trưng [Grayscale, CLAHE, Sobel] trên tập chehablab/JCBTD (chia theo bệnh nhân).",
+    defaultFeature: "clahe_sobel",
+    supportedFeatures: ["clahe_sobel"],
     apiEndpoint: "/api/predict/cnn-2",
     benchmark: {
-      accuracy: 95.8,
-      f1Score: 95.6,
-      precision: 96.0,
-      recall: 95.4,
-      avgLatencyMs: 82,
+      accuracy: 97.4,
+      f1Score: 97.3,
+      precision: 97.4,
+      recall: 97.3,
+      avgLatencyMs: 45,
     },
   },
 };
