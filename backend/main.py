@@ -12,6 +12,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from PIL import Image
 from skimage.feature import hog, local_binary_pattern
 
+try:
+    from backend.resnet18_cv import HEATMAP_FOCUS, ResNet18CVPredictor
+except ImportError:
+    from resnet18_cv import HEATMAP_FOCUS, ResNet18CVPredictor
+
 app = FastAPI(title="NeuroScan CV — Brain MRI Inference API", version="1.0.0")
 
 app.add_middleware(
@@ -25,6 +30,8 @@ app.add_middleware(
 BASE_DIR = Path(__file__).resolve().parent
 MODELS_DIR = BASE_DIR / "models"
 MODELS_DIR.mkdir(exist_ok=True)
+CNN2_CKPT = BASE_DIR / "checkpoints" / "best_resnet18_cv.pth"
+cnn2_predictor = ResNet18CVPredictor(str(CNN2_CKPT))
 
 IMAGE_SIZE = (224, 224)
 
@@ -176,14 +183,44 @@ async def predict(
         raise HTTPException(status_code=400, detail=f"Invalid image file: {exc}")
 
     _ = json.loads(params) if params else {}
+
+    if model_id == "cnn-2":
+        if not cnn2_predictor.checkpoint_exists():
+            raise HTTPException(
+                status_code=503,
+                detail=f"Chưa tìm thấy checkpoint ResNet-18 tại {CNN2_CKPT}",
+            )
+        probs, latency_ms, visualizations = cnn2_predictor.predict(raw_bytes)
+        top = probs[0]
+        return {
+            "id": f"live-{int(time.time() * 1000)}",
+            "modelId": "cnn-2",
+            "modelName": "ResNet-18 + CV (CLAHE & Sobel)",
+            "feature": feature or "clahe_sobel",
+            "featureLabel": "CLAHE + Sobel",
+            "predictedClass": top,
+            "probabilities": probs,
+            "inferenceTimeMs": latency_ms,
+            "featureDimension": "224 × 224 × 3",
+            "timestamp": time.strftime("%H:%M:%S"),
+            "heatmapFocus": HEATMAP_FOCUS.get(top["id"], HEATMAP_FOCUS["glioma"]),
+            "visualizations": visualizations,
+        }
+
     img_gray = preprocess_gray(pil_img)
 
-    # Chọn checkpoint phù hợp
-    ckpt_key = f"svm:{feature}" if model_id == "svm" else None
-    ckpt = LOADED_CHECKPOINTS.get(ckpt_key) if ckpt_key else None
+    if model_id != "svm":
+        raise HTTPException(
+            status_code=501,
+            detail=f"Mô hình '{model_id}' chưa được tích hợp checkpoint trên backend.",
+        )
+
+    # Chọn checkpoint phù hợp cho svm
+    ckpt_key = f"svm:{feature}"
+    ckpt = LOADED_CHECKPOINTS.get(ckpt_key)
 
     if ckpt is None:
-        expected_fname = MODEL_FILES.get(ckpt_key or "", "LBP_SVM_Brain_Tumor.pkl")
+        expected_fname = MODEL_FILES.get(ckpt_key, f"{feature}_SVM_Brain_Tumor.pkl")
         raise HTTPException(
             status_code=503,
             detail=(

@@ -67,12 +67,25 @@ export async function runModelInference(
     process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
   const modelCfg = MODELS_CONFIG[req.modelId];
 
-  if (!req.file) {
+  let fileToSend = req.file ?? null;
+  if (!fileToSend && req.imageUrl) {
+    try {
+      const imgRes = await fetch(req.imageUrl);
+      const blob = await imgRes.blob();
+      fileToSend = new File([blob], req.imageName || "mri.png", {
+        type: blob.type || "image/png",
+      });
+    } catch {
+      // handled below if still null
+    }
+  }
+
+  if (!fileToSend) {
     throw new Error("Chưa có file ảnh để gửi tới mô hình.");
   }
 
   const formData = new FormData();
-  formData.append("file", req.file);
+  formData.append("file", fileToSend);
   formData.append("model_id", req.modelId);
   formData.append("feature", req.feature);
   formData.append("params", JSON.stringify(req.params));
@@ -215,6 +228,7 @@ export async function runBatchInference(
       modelId,
       feature,
       file: item.file ?? null,
+      imageUrl: item.previewUrl,
       imageName: item.name,
       params: {},
     });

@@ -973,7 +973,7 @@ export function ModelWorkspace({ modelId }: ModelWorkspaceProps) {
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-medium text-muted-foreground">
-                        Ngưỡng tin cậy (Threshold)
+                        Ngưỡng tự tin (Threshold)
                       </span>
                       <span className="font-mono font-semibold">
                         {confidenceThreshold}%
@@ -1428,7 +1428,7 @@ export function ModelWorkspace({ modelId }: ModelWorkspaceProps) {
                   <div className="flex items-center gap-5 rounded-xl border border-border bg-muted/40 px-4 py-3">
                     <div>
                       <p className="text-[11px] font-medium uppercase text-muted-foreground">
-                        Độ tin cậy
+                        Độ tự tin
                       </p>
                       <p className="text-2xl font-bold tracking-tight text-emerald-600 dark:text-emerald-400">
                         {result.predictedClass.probability.toFixed(1)}%
