@@ -1,6 +1,6 @@
 export type ModelId = "svm" | "cnn-1" | "cnn-2";
 
-export type FeatureType = "hog" | "hsv" | "hog_hsv" | "original";
+export type FeatureType = "lbp" | "hog" | "intensity" | "original";
 
 export interface FeatureOption {
   id: FeatureType;
@@ -57,32 +57,32 @@ export const BRAIN_CLASSES = [
 export type BrainClassId = (typeof BRAIN_CLASSES)[number]["id"];
 
 export const FEATURE_OPTIONS: Record<FeatureType, FeatureOption> = {
+  lbp: {
+    id: "lbp",
+    label: "Spatial Multi-scale LBP (4×4 Grid)",
+    shortLabel: "Spatial LBP",
+    description:
+      "Trích xuất kết cấu vi mô đa tỷ lệ (R=1, P=8 & R=2, P=16) trên lưới 4×4 vùng không gian.",
+    badge: "Texture + Spatial",
+    vectorDim: "448 dims",
+  },
   hog: {
     id: "hog",
     label: "HOG (Histogram of Oriented Gradients)",
     shortLabel: "HOG",
     description:
-      "Trích xuất hướng gradient và cấu trúc biên cạnh, giúp nhận diện rõ ranh giới vùng tổn thương trên ảnh MRI.",
+      "Trích xuất hướng gradient (16×16 px/cell, 9 hướng) và chuẩn hóa L2-Hys trên khối 2×2.",
     badge: "Shape & Edge",
-    vectorDim: "1,764 dims",
+    vectorDim: "6,084 dims",
   },
-  hsv: {
-    id: "hsv",
-    label: "HSV Color Space Histogram",
-    shortLabel: "HSV",
+  intensity: {
+    id: "intensity",
+    label: "Grayscale Intensity (4×4 Grid)",
+    shortLabel: "Intensity",
     description:
-      "Chuyển đổi không gian màu Hue-Saturation-Value để nắm bắt phân bố cường độ sáng và độ tương phản mô não.",
-    badge: "Intensity & Color",
-    vectorDim: "512 dims",
-  },
-  hog_hsv: {
-    id: "hog_hsv",
-    label: "HOG + HSV Fusion",
-    shortLabel: "HOG + HSV",
-    description:
-      "Kết hợp đồng thời đặc trưng cấu trúc cạnh (HOG) và phân bố cường độ (HSV) để tăng độ ổn định khi phân loại.",
-    badge: "Hybrid",
-    vectorDim: "2,276 dims",
+      "Chia lưới 4×4 vùng không gian, tính histogram 16 mức sáng cùng trung bình & độ lệch chuẩn từng ô.",
+    badge: "Intensity & Spatial",
+    vectorDim: "288 dims",
   },
   original: {
     id: "original",
@@ -91,7 +91,7 @@ export const FEATURE_OPTIONS: Record<FeatureType, FeatureOption> = {
     description:
       "Đưa trực tiếp ma trận điểm ảnh MRI đã chuẩn hóa kích thước vào mạng CNN để tự động học đặc trưng.",
     badge: "End-to-End",
-    vectorDim: "224 × 224 × 3",
+    vectorDim: "224 × 224 × 1",
   },
 };
 
@@ -103,16 +103,16 @@ export const MODELS_CONFIG: Record<ModelId, ModelConfig> = {
     badgeVariant: "info",
     route: "/models/svm",
     description:
-      "Trích xuất đặc trưng HOG / HSV kết hợp bộ phân loại Support Vector Machine.",
-    defaultFeature: "hog",
-    supportedFeatures: ["hog", "hsv", "hog_hsv"],
+      "Trích xuất đặc trưng Spatial LBP / HOG / Intensity (4×4) kết hợp RBF SVM.",
+    defaultFeature: "lbp",
+    supportedFeatures: ["lbp", "hog", "intensity"],
     apiEndpoint: "/api/predict/svm",
     benchmark: {
-      accuracy: 86.4,
-      f1Score: 85.8,
-      precision: 86.9,
-      recall: 85.1,
-      avgLatencyMs: 38,
+      accuracy: 96.8,
+      f1Score: 96.2,
+      precision: 96.2,
+      recall: 96.2,
+      avgLatencyMs: 32,
     },
   },
   "cnn-1": {
@@ -122,9 +122,9 @@ export const MODELS_CONFIG: Record<ModelId, ModelConfig> = {
     badgeVariant: "purple",
     route: "/models/cnn-1",
     description:
-      "Mạng nơ-ron tích chập thứ nhất, hỗ trợ tiền xử lý HOG, HSV hoặc ảnh gốc.",
+      "Mạng nơ-ron tích chập thứ nhất, hỗ trợ tiền xử lý HOG, Intensity hoặc ảnh gốc.",
     defaultFeature: "hog",
-    supportedFeatures: ["hog", "hsv", "hog_hsv", "original"],
+    supportedFeatures: ["lbp", "hog", "intensity", "original"],
     apiEndpoint: "/api/predict/cnn-1",
     benchmark: {
       accuracy: 92.7,
@@ -141,9 +141,9 @@ export const MODELS_CONFIG: Record<ModelId, ModelConfig> = {
     badgeVariant: "success",
     route: "/models/cnn-2",
     description:
-      "Mạng nơ-ron tích chập thứ hai, hỗ trợ đầu vào HOG, HSV hoặc ảnh MRI gốc.",
-    defaultFeature: "hsv",
-    supportedFeatures: ["hog", "hsv", "hog_hsv", "original"],
+      "Mạng nơ-ron tích chập thứ hai, hỗ trợ đầu vào HOG, Intensity hoặc ảnh MRI gốc.",
+    defaultFeature: "intensity",
+    supportedFeatures: ["lbp", "hog", "intensity", "original"],
     apiEndpoint: "/api/predict/cnn-2",
     benchmark: {
       accuracy: 95.8,

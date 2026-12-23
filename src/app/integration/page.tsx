@@ -97,25 +97,28 @@ export default function IntegrationPage() {
           <div className="flex items-start gap-2.5">
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
             <p>
-              Tạo file{" "}
+              Copy file{" "}
               <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
-                .env.local
+                LBP_SVM_Brain_Tumor.pkl
               </code>{" "}
-              ở thư mục gốc và thêm dòng:{" "}
+              (từ Colab) vào thư mục{" "}
               <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
-                NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
+                backend/models/
               </code>
+              .
             </p>
           </div>
           <div className="flex items-start gap-2.5">
             <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
             <p>
-              Bạn cũng có thể đổi tên hiển thị 2 model CNN (VD: ResNet-50, EfficientNet-B0)
-              trong file{" "}
+              Cài thư viện và bật FastAPI server tại thư mục{" "}
               <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
-                src/lib/models-config.ts
+                backend
               </code>
-              .
+              :{" "}
+              <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
+                pip install -r requirements.txt &amp;&amp; uvicorn main:app --reload --port 8000
+              </code>
             </p>
           </div>
         </CardContent>

@@ -49,108 +49,53 @@ function hashString(str: string): number {
 }
 
 /**
- * Gọi API thật nếu biến môi trường NEXT_PUBLIC_API_BASE_URL được cấu hình,
- * ngược lại trả về kết quả mô phỏng (mock) nhất quán để demo UX/UI trước khi gắn model.
+ * Gọi trực tiếp FastAPI backend (http://localhost:8000) để chạy suy luận thật.
+ * Không dùng mock/dữ liệu giả.
  */
 export async function runModelInference(
   req: InferenceRequest
 ): Promise<InferenceResult> {
-  const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL;
+  const apiBase =
+    process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000";
   const modelCfg = MODELS_CONFIG[req.modelId];
 
-  // Khi bạn đã có backend Python (FastAPI / Flask), chỉ cần đặt NEXT_PUBLIC_API_BASE_URL
-  if (apiBase && req.file) {
-    const formData = new FormData();
-    formData.append("file", req.file);
-    formData.append("model_id", req.modelId);
-    formData.append("feature", req.feature);
-    formData.append("params", JSON.stringify(req.params));
+  if (!req.file) {
+    throw new Error("Chưa có file ảnh để gửi tới mô hình.");
+  }
 
-    const res = await fetch(`${apiBase}${modelCfg.apiEndpoint}`, {
+  const formData = new FormData();
+  formData.append("file", req.file);
+  formData.append("model_id", req.modelId);
+  formData.append("feature", req.feature);
+  formData.append("params", JSON.stringify(req.params));
+
+  let res: Response;
+  try {
+    res = await fetch(`${apiBase}${modelCfg.apiEndpoint}`, {
       method: "POST",
       body: formData,
     });
-
-    if (res.ok) {
-      const data = await res.json();
-      return {
-        ...data,
-        mode: "live",
-      };
-    }
+  } catch {
+    throw new Error(
+      `Không kết nối được tới FastAPI backend (${apiBase}). Hãy bật backend bằng lệnh: uvicorn backend.main:app --reload --port 8000`
+    );
   }
 
-  // Mock inference (deterministic per image + model + feature)
-  const simulatedDelay =
-    req.modelId === "svm" ? 520 : req.modelId === "cnn-1" ? 760 : 880;
-  await new Promise((resolve) => setTimeout(resolve, simulatedDelay));
+  if (!res.ok) {
+    let detail = `Lỗi API (${res.status})`;
+    try {
+      const errJson = await res.json();
+      if (errJson?.detail) detail = String(errJson.detail);
+    } catch {
+      // ignore json parse error
+    }
+    throw new Error(detail);
+  }
 
-  const seed = hashString(`${req.imageName}-${req.modelId}-${req.feature}`);
-
-  // Determine top class
-  const targetClassId: BrainClassId =
-    req.expectedHint ??
-    BRAIN_CLASSES[seed % BRAIN_CLASSES.length].id;
-
-  // Base confidence depends slightly on model + feature so comparisons look realistic
-  const modelBoost =
-    req.modelId === "cnn-2" ? 93.5 : req.modelId === "cnn-1" ? 89.2 : 83.6;
-  const featureBoost =
-    req.feature === "hog_hsv"
-      ? 2.1
-      : req.feature === "hog"
-      ? 1.2
-      : req.feature === "hsv"
-      ? 0.5
-      : 1.8;
-  const jitter = ((seed % 34) - 12) / 10; // -1.2 to +2.1
-  const topProb = Math.min(98.9, Math.max(71.5, modelBoost + featureBoost + jitter));
-
-  const remaining = 100 - topProb;
-  const rawWeights = BRAIN_CLASSES.map((c, idx) =>
-    c.id === targetClassId ? 0 : ((seed >> (idx * 3)) % 40) + 10
-  );
-  const weightSum = rawWeights.reduce((a, b) => a + b, 0) || 1;
-
-  const probabilities: ClassProbability[] = BRAIN_CLASSES.map((c, idx) => {
-    const prob =
-      c.id === targetClassId
-        ? Number(topProb.toFixed(1))
-        : Number(((rawWeights[idx] / weightSum) * remaining).toFixed(1));
-    return {
-      id: c.id,
-      label: c.label,
-      viLabel: c.viLabel,
-      probability: prob,
-      color: c.color,
-    };
-  }).sort((a, b) => b.probability - a.probability);
-
-  const latencyJitter = (seed % 19) - 8;
-  const inferenceTimeMs = Math.max(
-    18,
-    modelCfg.benchmark.avgLatencyMs + latencyJitter
-  );
-
-  const focusMap: Record<BrainClassId, { x: number; y: number; r: number }> = {
-    glioma: { x: 0.65, y: 0.38, r: 0.17 },
-    meningioma: { x: 0.31, y: 0.48, r: 0.16 },
-    pituitary: { x: 0.5, y: 0.56, r: 0.14 },
-  };
-
+  const data = await res.json();
   return {
-    id: `run-${Date.now()}-${seed % 1000}`,
-    modelId: req.modelId,
-    modelName: modelCfg.name,
-    feature: req.feature,
-    featureLabel: FEATURE_OPTIONS[req.feature].shortLabel,
-    predictedClass: probabilities[0],
-    probabilities,
-    inferenceTimeMs,
-    featureDimension: FEATURE_OPTIONS[req.feature].vectorDim,
-    mode: "mock",
-    timestamp: new Date().toLocaleTimeString("vi-VN"),
-    heatmapFocus: focusMap[probabilities[0].id],
+    ...data,
+    mode: "live",
   };
 }
 
@@ -257,43 +202,29 @@ export async function runBatchInference(
   const rows: BatchPredictionRow[] = [];
   let totalLatency = 0;
 
-  // Accuracy target per model for realistic mock batch demo when API is not connected
-  const targetAcc =
-    modelId === "cnn-2" ? 0.94 : modelId === "cnn-1" ? 0.89 : 0.82;
-
-  await new Promise((r) => setTimeout(r, 650));
-
   for (const item of items) {
-    const seed = hashString(`${item.name}-${modelId}-${feature}`);
-    const roll = (seed % 100) / 100;
-    const isCorrect = roll < targetAcc;
+    const res = await runModelInference({
+      modelId,
+      feature,
+      file: item.file ?? null,
+      imageName: item.name,
+      params: {},
+    });
 
     const gtIdx = classIndexMap[item.groundTruth];
-    const predIdx = isCorrect
-      ? gtIdx
-      : (gtIdx + 1 + (seed % 2)) % BRAIN_CLASSES.length;
-    const predicted = BRAIN_CLASSES[predIdx].id;
-
+    const predIdx = classIndexMap[res.predictedClass.id];
     matrix[gtIdx][predIdx] += 1;
-
-    const confidence = isCorrect
-      ? Number((84 + (seed % 14)).toFixed(1))
-      : Number((54 + (seed % 22)).toFixed(1));
-    const latencyMs = Math.max(
-      15,
-      modelCfg.benchmark.avgLatencyMs + ((seed % 15) - 7)
-    );
-    totalLatency += latencyMs;
+    totalLatency += res.inferenceTimeMs;
 
     rows.push({
       id: item.id,
       name: item.name,
       previewUrl: item.previewUrl,
       groundTruth: item.groundTruth,
-      predicted,
-      confidence,
+      predicted: res.predictedClass.id,
+      confidence: res.predictedClass.probability,
       correct: predIdx === gtIdx,
-      latencyMs,
+      latencyMs: res.inferenceTimeMs,
     });
   }
 

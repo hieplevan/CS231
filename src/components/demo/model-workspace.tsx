@@ -135,6 +135,7 @@ export function ModelWorkspace({ modelId }: ModelWorkspaceProps) {
 
   // Inference state
   const [isRunning, setIsRunning] = React.useState(false);
+  const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
   const [result, setResult] = React.useState<InferenceResult | null>(null);
   const [allFeatureResults, setAllFeatureResults] = React.useState<
     InferenceResult[]
@@ -164,11 +165,17 @@ export function ModelWorkspace({ modelId }: ModelWorkspaceProps) {
     }
   }, [batchResults, modelId, batchResult]);
 
-  // Restore saved run when user clicks an item in Demo History
+  // Restore saved run when user clicks an item in Demo History (only once per historyId)
+  const appliedHistoryIdRef = React.useRef<string | null>(null);
   React.useEffect(() => {
-    if (!historyId) return;
+    if (!historyId) {
+      appliedHistoryIdRef.current = null;
+      return;
+    }
+    if (appliedHistoryIdRef.current === historyId) return;
     const saved = getHistoryItem(historyId);
     if (saved && saved.modelId === modelId) {
+      appliedHistoryIdRef.current = historyId;
       setSelectedFeature(saved.feature);
       if (saved.kind === "batch" && saved.batchResult) {
         setTestMode("batch");
@@ -186,7 +193,10 @@ export function ModelWorkspace({ modelId }: ModelWorkspaceProps) {
   }, [historyId, modelId, getHistoryItem]);
 
   const handleFileSelected = (file: File) => {
-    if (!file.type.startsWith("image/")) return;
+    const isImg =
+      file.type.startsWith("image/") ||
+      /\.(png|jpe?g|webp|bmp|gif)$/i.test(file.name);
+    if (!isImg) return;
     const objectUrl = URL.createObjectURL(file);
     setSelectedFile(file);
     setImagePreviewUrl(objectUrl);
@@ -194,6 +204,8 @@ export function ModelWorkspace({ modelId }: ModelWorkspaceProps) {
     setExpectedHint(undefined);
     setActiveSampleId(null);
     setResult(null);
+    setAllFeatureResults([]);
+    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const handleSelectSample = (sample: SampleBrainScan) => {
@@ -203,6 +215,14 @@ export function ModelWorkspace({ modelId }: ModelWorkspaceProps) {
     setExpectedHint(sample.expectedClass);
     setActiveSampleId(sample.id);
     setResult(null);
+    setAllFeatureResults([]);
+    // Tải file PNG thật của ảnh mẫu để FastAPI chạy inference thật
+    fetch(sample.dataUrl)
+      .then((r) => r.blob())
+      .then((blob) => {
+        setSelectedFile(new File([blob], sample.fileName, { type: "image/png" }));
+      })
+      .catch(() => {});
   };
 
   const handleClearImage = () => {
@@ -252,6 +272,7 @@ export function ModelWorkspace({ modelId }: ModelWorkspaceProps) {
   const handleRunBatch = async () => {
     if (batchItems.length === 0) return;
     setIsRunning(true);
+    setErrorMessage(null);
     try {
       if (runAllFeatures) {
         const list = await Promise.all(
@@ -294,6 +315,10 @@ export function ModelWorkspace({ modelId }: ModelWorkspaceProps) {
         batchResult: res,
         createdAt: res.timestamp,
       });
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : "Đã xảy ra lỗi khi chạy đánh giá."
+      );
     } finally {
       setIsRunning(false);
     }
@@ -302,6 +327,7 @@ export function ModelWorkspace({ modelId }: ModelWorkspaceProps) {
   const handleRunInference = async () => {
     if (!imagePreviewUrl) return;
     setIsRunning(true);
+    setErrorMessage(null);
     try {
       const params: Record<string, string | number | boolean> =
         modelId === "svm"
@@ -381,6 +407,10 @@ export function ModelWorkspace({ modelId }: ModelWorkspaceProps) {
         result: res,
         createdAt: res.timestamp,
       });
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : "Đã xảy ra lỗi khi chạy suy luận."
+      );
     } finally {
       setIsRunning(false);
     }
@@ -423,6 +453,11 @@ export function ModelWorkspace({ modelId }: ModelWorkspaceProps) {
       </div>
 
       {/* Main 2-Column Workspace */}
+      {errorMessage && (
+        <div className="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+          <strong>Lỗi:</strong> {errorMessage}
+        </div>
+      )}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         {/* LEFT COLUMN: Input + Feature Selection + Parameters */}
         <div className="space-y-6 xl:col-span-5">
@@ -492,9 +527,11 @@ export function ModelWorkspace({ modelId }: ModelWorkspaceProps) {
                       type="file"
                       accept="image/*"
                       className="hidden"
+                      onClick={(e) => e.stopPropagation()}
                       onChange={(e) => {
                         const file = e.target.files?.[0];
                         if (file) handleFileSelected(file);
+                        e.target.value = "";
                       }}
                     />
 
@@ -858,7 +895,7 @@ export function ModelWorkspace({ modelId }: ModelWorkspaceProps) {
                     />
                   </div>
 
-                  {(selectedFeature === "hog" || selectedFeature === "hog_hsv") && (
+                  {selectedFeature === "hog" && (
                     <div className="space-y-1.5">
                       <label className="text-xs font-medium text-muted-foreground">
                         HOG Cell Size
@@ -874,18 +911,17 @@ export function ModelWorkspace({ modelId }: ModelWorkspaceProps) {
                     </div>
                   )}
 
-                  {(selectedFeature === "hsv" || selectedFeature === "hog_hsv") && (
+                  {selectedFeature === "intensity" && (
                     <div className="space-y-1.5">
                       <label className="text-xs font-medium text-muted-foreground">
-                        HSV Histogram Bins
+                        Intensity Grid &amp; Histogram Bins
                       </label>
                       <select
                         value={hsvBins}
                         onChange={(e) => setHsvBins(e.target.value)}
                         className="h-9 w-full rounded-md border border-input bg-background px-2.5 text-xs"
                       >
-                        <option value="8x8x8">8 × 8 × 8 (512 bins)</option>
-                        <option value="16x16x16">16 × 16 × 16 (4096 bins)</option>
+                        <option value="8x8x8">4 × 4 Grid, 16 bins (288 dims)</option>
                       </select>
                     </div>
                   )}
@@ -1396,12 +1432,14 @@ export function ModelWorkspace({ modelId }: ModelWorkspaceProps) {
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <Tabs value={inspectTab} onValueChange={setInspectTab}>
-                      <TabsList className="grid w-full grid-cols-3">
+                    <Tabs value={modelId === "svm" && inspectTab === "heatmap" ? "feature" : inspectTab} onValueChange={setInspectTab}>
+                      <TabsList className={cn("grid w-full", modelId === "svm" ? "grid-cols-2" : "grid-cols-3")}>
                         <TabsTrigger value="feature">
                           {result.featureLabel}
                         </TabsTrigger>
-                        <TabsTrigger value="heatmap">Vùng chú ý</TabsTrigger>
+                        {modelId !== "svm" && (
+                          <TabsTrigger value="heatmap">Vùng chú ý</TabsTrigger>
+                        )}
                         <TabsTrigger value="original">Ảnh gốc</TabsTrigger>
                       </TabsList>
 

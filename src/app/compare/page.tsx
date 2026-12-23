@@ -53,7 +53,7 @@ export default function CompareModelsPage() {
   const [activeSampleId, setActiveSampleId] = React.useState<string | null>(
     SAMPLE_BRAIN_SCANS[0].id
   );
-  const [feature, setFeature] = React.useState<FeatureType>("hog");
+  const [feature, setFeature] = React.useState<FeatureType>("lbp");
   const [showConfigs, setShowConfigs] = React.useState(false);
   const [isRunning, setIsRunning] = React.useState(false);
   const [results, setResults] = React.useState<
@@ -205,7 +205,7 @@ export default function CompareModelsPage() {
                   Feature
                 </span>
                 <div className="flex flex-wrap gap-1.5">
-                  {(["hog", "hsv", "hog_hsv"] as const).map((f) => (
+                  {(["lbp", "hog", "intensity"] as const).map((f) => (
                     <button
                       key={f}
                       type="button"
