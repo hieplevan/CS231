@@ -150,9 +150,9 @@ export const MODELS_CONFIG: Record<ModelId, ModelConfig> = {
     badgeVariant: "success",
     route: "/models/cnn-2",
     description:
-      "Mạng nơ-ron tích chập thứ hai, hỗ trợ đầu vào HOG, Intensity hoặc ảnh MRI gốc.",
-    defaultFeature: "intensity",
-    supportedFeatures: ["lbp", "hog", "intensity", "original"],
+      "Transfer Learning ResNet-18 kết hợp 3 kênh đặc trưng [Grayscale, CLAHE, Sobel] trên tập chehablab/JCBTD (chia theo bệnh nhân).",
+    defaultFeature: "clahe_sobel",
+    supportedFeatures: ["clahe_sobel"],
     apiEndpoint: "/api/predict/cnn-2",
     benchmark: {
       accuracy: 97.4,
