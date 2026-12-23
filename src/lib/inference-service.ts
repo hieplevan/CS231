@@ -11,6 +11,7 @@ export interface InferenceRequest {
   modelId: ModelId;
   feature: FeatureType;
   file?: File | null;
+  imageUrl?: string;
   imageName: string;
   expectedHint?: BrainClassId;
   params: Record<string, string | number | boolean>;
@@ -22,6 +23,12 @@ export interface ClassProbability {
   viLabel: string;
   probability: number; // 0..100
   color: string;
+}
+
+export interface InferenceVisualizations {
+  grayscale: string;
+  clahe: string;
+  sobel: string;
 }
 
 export interface InferenceResult {
@@ -37,6 +44,7 @@ export interface InferenceResult {
   mode: "mock" | "live";
   timestamp: string;
   heatmapFocus: { x: number; y: number; r: number };
+  visualizations?: InferenceVisualizations;
 }
 
 function hashString(str: string): number {
