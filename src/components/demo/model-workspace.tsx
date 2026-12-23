@@ -1460,15 +1460,13 @@ export function ModelWorkspace({ modelId }: ModelWorkspaceProps) {
                   </CardHeader>
                   <CardContent>
                     <Tabs value={modelId === "svm" && inspectTab === "heatmap" ? "feature" : inspectTab} onValueChange={setInspectTab}>
-                      <TabsList className={cn("grid w-full", modelId === "svm" ? "grid-cols-2" : "grid-cols-3")}>
-                        <TabsTrigger value="feature">
-                          {result.featureLabel}
-                        </TabsTrigger>
-                        {modelId !== "svm" && (
-                          <TabsTrigger value="heatmap">Vùng chú ý</TabsTrigger>
-                        )}
-                        <TabsTrigger value="original">Ảnh gốc</TabsTrigger>
-                      </TabsList>
+                      {modelId === "cnn-2" ? (
+                        <>
+                          <TabsList className="grid w-full grid-cols-3 gap-1">
+                            <TabsTrigger value="feature">Ch1: CLAHE</TabsTrigger>
+                            <TabsTrigger value="sobel">Ch2: Sobel Edge</TabsTrigger>
+                            <TabsTrigger value="original">Ch0: Grayscale</TabsTrigger>
+                          </TabsList>
 
                           <TabsContent value="feature">
                             <div className="aspect-square overflow-hidden rounded-xl border border-border bg-zinc-950 p-1">
@@ -1530,11 +1528,13 @@ export function ModelWorkspace({ modelId }: ModelWorkspaceProps) {
                         </>
                       ) : (
                         <>
-                          <TabsList className="grid w-full grid-cols-3 gap-1">
+                          <TabsList className={cn("grid w-full gap-1", modelId === "svm" ? "grid-cols-2" : "grid-cols-3")}>
                             <TabsTrigger value="feature">
                               {result.featureLabel}
                             </TabsTrigger>
-                            <TabsTrigger value="heatmap">Vùng chú ý</TabsTrigger>
+                            {modelId !== "svm" && (
+                              <TabsTrigger value="heatmap">Vùng chú ý</TabsTrigger>
+                            )}
                             <TabsTrigger value="original">Ảnh gốc</TabsTrigger>
                           </TabsList>
 

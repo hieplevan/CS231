@@ -1,6 +1,6 @@
 export type ModelId = "svm" | "cnn-1" | "cnn-2";
 
-export type FeatureType = "lbp" | "hog" | "intensity" | "original";
+export type FeatureType = "lbp" | "hog" | "intensity" | "original" | "clahe_sobel";
 
 export interface FeatureOption {
   id: FeatureType;
