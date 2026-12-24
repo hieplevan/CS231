@@ -17,6 +17,11 @@ try:
 except ImportError:
     from resnet18_cv import HEATMAP_FOCUS, ResNet18CVPredictor
 
+try:
+    from backend.knn_inference import KnnDwtGlcmPredictor
+except ImportError:
+    from knn_inference import KnnDwtGlcmPredictor
+
 app = FastAPI(title="NeuroScan CV — Brain MRI Inference API", version="1.0.0")
 
 app.add_middleware(
@@ -30,6 +35,8 @@ app.add_middleware(
 BASE_DIR = Path(__file__).resolve().parent
 MODELS_DIR = BASE_DIR / "models"
 MODELS_DIR.mkdir(exist_ok=True)
+CNN1_BUNDLE = MODELS_DIR / "best_knn_dwt_glcm.joblib"
+knn_predictor = KnnDwtGlcmPredictor(CNN1_BUNDLE)
 CNN2_CKPT = BASE_DIR / "checkpoints" / "best_resnet18_cv.pth"
 cnn2_predictor = ResNet18CVPredictor(str(CNN2_CKPT))
 
@@ -155,17 +162,24 @@ def softmax(x: np.ndarray) -> np.ndarray:
 
 @app.get("/health")
 def health() -> dict[str, Any]:
+    loaded = list(LOADED_CHECKPOINTS.keys())
+    if knn_predictor.is_loaded():
+        loaded.append("cnn-1:dwt_glcm")
     return {
         "status": "ok",
         "models_dir": str(MODELS_DIR),
-        "loaded_models": list(LOADED_CHECKPOINTS.keys()),
+        "loaded_models": loaded,
     }
 
 
 @app.post("/api/reload-models")
 def reload_models() -> dict[str, Any]:
     load_available_models()
-    return {"loaded_models": list(LOADED_CHECKPOINTS.keys())}
+    knn_predictor.reload()
+    loaded = list(LOADED_CHECKPOINTS.keys())
+    if knn_predictor.is_loaded():
+        loaded.append("cnn-1:dwt_glcm")
+    return {"loaded_models": loaded}
 
 
 @app.post("/api/predict/{model_id}")
@@ -206,6 +220,14 @@ async def predict(
             "heatmapFocus": HEATMAP_FOCUS.get(top["id"], HEATMAP_FOCUS["glioma"]),
             "visualizations": visualizations,
         }
+
+    if model_id == "cnn-1":
+        if not knn_predictor.checkpoint_exists():
+            raise HTTPException(
+                status_code=503,
+                detail=f"Chưa tìm thấy gói mô hình k-NN tại {CNN1_BUNDLE}",
+            )
+        return knn_predictor.predict(raw_bytes, feature=feature)
 
     img_gray = preprocess_gray(pil_img)
 
@@ -274,7 +296,7 @@ async def predict(
     flabel, fdim = FEATURE_LABELS.get(feature, (feature.upper(), f"{feats.shape[0]} dims"))
     model_names = {
         "svm": "Feature + SVM",
-        "cnn-1": "CNN Model 1",
+        "cnn-1": "CV + k-NN (DWT & GLCM)",
         "cnn-2": "CNN Model 2",
     }
 

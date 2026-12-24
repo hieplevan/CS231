@@ -199,6 +199,93 @@ export function FeatureVisualizer({
         return;
       }
 
+      if (feature === "dwt_glcm") {
+        // 2D Haar Wavelet (Level-1 Mosaic: LL1 | LH1 / HL1 | HH1) khớp brainknn.ipynb
+        const half = size >> 1; // 112
+        const nSub = half * half;
+        const ll = new Float32Array(nSub);
+        const lh = new Float32Array(nSub);
+        const hl = new Float32Array(nSub);
+        const hh = new Float32Array(nSub);
+
+        let minLL = Infinity;
+        let maxLL = -Infinity;
+        let maxDet = 1e-6;
+
+        for (let r = 0; r < half; r++) {
+          const r0 = (r * 2) * size;
+          const r1 = (r * 2 + 1) * size;
+          for (let c = 0; c < half; c++) {
+            const c0 = c * 2;
+            const a = gray[r0 + c0];
+            const b = gray[r0 + c0 + 1];
+            const cVal = gray[r1 + c0];
+            const d = gray[r1 + c0 + 1];
+            const idx = r * half + c;
+
+            const vLL = 0.5 * (a + b + cVal + d);
+            const vLH = Math.abs(0.5 * ((a + b) - (cVal + d)));
+            const vHL = Math.abs(0.5 * ((a - b) + (cVal - d)));
+            const vHH = Math.abs(0.5 * ((a - b) - (cVal - d)));
+
+            ll[idx] = vLL;
+            lh[idx] = vLH;
+            hl[idx] = vHL;
+            hh[idx] = vHH;
+
+            if (vLL < minLL) minLL = vLL;
+            if (vLL > maxLL) maxLL = vLL;
+            if (vLH > maxDet) maxDet = vLH;
+            if (vHL > maxDet) maxDet = vHL;
+            if (vHH > maxDet) maxDet = vHH;
+          }
+        }
+
+        const spanLL = maxLL - minLL + 1e-6;
+        const detScale = maxDet * 0.45 + 1e-6;
+
+        const putGray = (px: number, py: number, val01: number) => {
+          const v = Math.round(Math.max(0, Math.min(1, val01)) * 255);
+          const o = (py * size + px) * 4;
+          dst[o] = v;
+          dst[o + 1] = v;
+          dst[o + 2] = v;
+          dst[o + 3] = 255;
+        };
+
+        for (let r = 0; r < half; r++) {
+          for (let c = 0; c < half; c++) {
+            const idx = r * half + c;
+            putGray(c, r, (ll[idx] - minLL) / spanLL);
+            putGray(half + c, r, lh[idx] / detScale);
+            putGray(c, half + r, hl[idx] / detScale);
+            putGray(half + c, half + r, hh[idx] / detScale);
+          }
+        }
+
+        ctx.putImageData(out, 0, 0);
+
+        // Vẽ đường phân tách 4 băng tần Haar DWT và nhãn LL1 / LH1 / HL1 / HH1
+        ctx.save();
+        ctx.strokeStyle = "#facc15";
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(half, 0);
+        ctx.lineTo(half, size);
+        ctx.moveTo(0, half);
+        ctx.lineTo(size, half);
+        ctx.stroke();
+
+        ctx.fillStyle = "#facc15";
+        ctx.font = "bold 11px monospace";
+        ctx.fillText("LL1", 6, 15);
+        ctx.fillText("LH1", half + 6, 15);
+        ctx.fillText("HL1", 6, half + 15);
+        ctx.fillText("HH1", half + 6, half + 15);
+        ctx.restore();
+        return;
+      }
+
       // HOG chuẩn 224x224: transform_sqrt=True, pixels_per_cell=(16, 16) -> 14x14 ô, 9 hướng
       const sqrtImg = new Float32Array(size * size);
       for (let i = 0; i < size * size; i++) {

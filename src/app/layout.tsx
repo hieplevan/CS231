@@ -14,7 +14,7 @@ const notoSans = Noto_Sans({
 export const metadata: Metadata = {
   title: "NeuroScan CV — Brain MRI Classification Demo",
   description:
-    "Giao diện demo đồ án CS231 phân loại ảnh MRI não với 3 mô hình: Feature + SVM, CNN Model 1 và CNN Model 2 (hỗ trợ trích xuất HOG / HSV).",
+    "Giao diện demo đồ án CS231 phân loại ảnh MRI não với 3 mô hình: Feature + SVM, CV + k-NN (DWT & GLCM) và ResNet-18 + CV.",
 };
 
 export default function RootLayout({

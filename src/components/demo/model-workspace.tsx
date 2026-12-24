@@ -785,9 +785,15 @@ export function ModelWorkspace({ modelId }: ModelWorkspaceProps) {
                       {FEATURE_OPTIONS[model.defaultFeature].badge}
                     </span>
                   </div>
-                  <p className="text-xs text-muted-foreground">
-                    Kênh 0: <strong>Ảnh xám</strong> · Kênh 1: <strong>CLAHE</strong> · Kênh 2: <strong>Sobel</strong>
-                  </p>
+                  {modelId === "cnn-2" ? (
+                    <p className="text-xs text-muted-foreground">
+                      Kênh 0: <strong>Ảnh xám</strong> · Kênh 1: <strong>CLAHE</strong> · Kênh 2: <strong>Sobel</strong>
+                    </p>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">
+                      Brain ROI (Otsu) · <strong>LL4 (196d)</strong> · <strong>DWT Detail (180d)</strong> · <strong>GLCM 2×2 (50d)</strong>
+                    </p>
+                  )}
                   <p className="font-mono text-xs text-muted-foreground">
                     {FEATURE_OPTIONS[model.defaultFeature].vectorDim}
                   </p>
@@ -952,6 +958,41 @@ export function ModelWorkspace({ modelId }: ModelWorkspaceProps) {
                       </select>
                     </div>
                   )}
+                </div>
+              ) : modelId === "cnn-1" ? (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="rounded-lg border border-border bg-muted/30 px-3 py-2">
+                    <p className="text-[11px] font-medium text-muted-foreground">
+                      Tiền xử lý Brain ROI
+                    </p>
+                    <p className="mt-0.5 font-mono text-xs font-semibold">
+                      Otsu + Pad 4% → 224 × 224 px
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-border bg-muted/30 px-3 py-2">
+                    <p className="text-[11px] font-medium text-muted-foreground">
+                      Chuẩn hóa &amp; Giảm chiều
+                    </p>
+                    <p className="mt-0.5 font-mono text-xs font-semibold">
+                      StandardScaler + L2 (1,1,1) + PCA(128)
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-border bg-muted/30 px-3 py-2">
+                    <p className="text-[11px] font-medium text-muted-foreground">
+                      Bộ phân loại k-NN
+                    </p>
+                    <p className="mt-0.5 font-mono text-xs font-semibold">
+                      k = 11 · Manhattan · Uniform
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-border bg-muted/30 px-3 py-2">
+                    <p className="text-[11px] font-medium text-muted-foreground">
+                      Hiệu chỉnh lệch lớp
+                    </p>
+                    <p className="mt-0.5 font-mono text-xs font-semibold">
+                      Train Prior Adjustment (α = 1.0)
+                    </p>
+                  </div>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
