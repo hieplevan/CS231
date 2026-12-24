@@ -10,7 +10,6 @@ import {
   Layers,
   LayoutDashboard,
   GitCompare,
-  Plug,
   PanelLeftClose,
   PanelLeftOpen,
   Sun,
@@ -77,17 +76,12 @@ const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    title: "Phân tích & API",
+    title: "Phân tích",
     items: [
       {
         label: "Đối chiếu mô hình",
         href: "/compare",
         icon: GitCompare,
-      },
-      {
-        label: "Tích hợp API",
-        href: "/integration",
-        icon: Plug,
       },
     ],
   },
@@ -99,7 +93,6 @@ const ROUTE_TITLES: Record<string, { section: string; title: string }> = {
   "/models/cnn-1": { section: "Demo Mô hình", title: MODELS_CONFIG["cnn-1"].shortName },
   "/models/cnn-2": { section: "Demo Mô hình", title: MODELS_CONFIG["cnn-2"].shortName },
   "/compare": { section: "Phân tích", title: "Đối chiếu mô hình" },
-  "/integration": { section: "Hệ thống", title: "Tích hợp API" },
 };
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
