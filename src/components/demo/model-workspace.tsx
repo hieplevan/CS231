@@ -839,7 +839,7 @@ export function ModelWorkspace({ modelId }: ModelWorkspaceProps) {
               )}
 
               {/* Live Feature Preview Strip */}
-              {imagePreviewUrl && !runAllFeatures && (
+              {imagePreviewUrl && !runAllFeatures && modelId !== "cnn-2" && (
                 <div className="flex items-center gap-3 rounded-lg border border-border bg-muted/30 p-2">
                   <div className="h-12 w-12 shrink-0 overflow-hidden rounded-md border border-border">
                     <FeatureVisualizer
@@ -1353,41 +1353,111 @@ export function ModelWorkspace({ modelId }: ModelWorkspaceProps) {
               </CardHeader>
               <CardContent className="flex flex-1 flex-col items-center justify-center py-10 text-center">
                 {imagePreviewUrl ? (
-                  <div className="w-full max-w-md space-y-5">
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="space-y-1.5">
-                        <div className="aspect-square overflow-hidden rounded-xl border border-border bg-zinc-950 p-1">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={imagePreviewUrl}
-                            alt="Original MRI"
-                            className="h-full w-full rounded-lg object-contain"
-                          />
+                  modelId === "cnn-2" ? (
+                    <div className="w-full max-w-xl space-y-5">
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div className="space-y-1.5">
+                          <div className="aspect-square overflow-hidden rounded-xl border border-border bg-zinc-950 p-1">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={imagePreviewUrl}
+                              alt="Original MRI"
+                              className="h-full w-full rounded-lg object-contain"
+                            />
+                          </div>
+                          <p className="text-xs text-muted-foreground">Ảnh MRI gốc</p>
                         </div>
-                        <p className="text-xs text-muted-foreground">Ảnh MRI gốc</p>
-                      </div>
-                      <div className="space-y-1.5">
-                        <div className="aspect-square overflow-hidden rounded-xl border border-border bg-zinc-950 p-1">
-                          <FeatureVisualizer
-                            imageSrc={imagePreviewUrl}
-                            feature={selectedFeature}
-                            viewMode="feature"
-                          />
-                        </div>
-                        <p className="text-xs text-muted-foreground">
-                          Xem trước: {FEATURE_OPTIONS[selectedFeature].shortLabel}
-                        </p>
-                      </div>
-                    </div>
 
-                    <div className="rounded-lg border border-dashed border-border bg-muted/30 p-3 text-xs text-muted-foreground">
-                      Nhấn nút{" "}
-                      <span className="font-semibold text-foreground">
-                        &ldquo;Chạy dự đoán ({model.shortName})&rdquo;
-                      </span>{" "}
-                      bên trái để xem kết quả phân loại chi tiết.
+                        <div className="flex flex-col justify-between rounded-xl border border-border bg-muted/30 p-3.5 text-left">
+                          <div className="space-y-3">
+                            <div className="flex items-center justify-between gap-2">
+                              <p className="text-xs font-semibold text-foreground">
+                                Pipeline 3 kênh đầu vào
+                              </p>
+                              <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-primary">
+                                224×224×3
+                              </span>
+                            </div>
+
+                            <div className="space-y-2 text-xs">
+                              <div className="rounded-lg border border-border/80 bg-background/80 px-2.5 py-2">
+                                <p className="font-medium text-foreground">
+                                  Kênh 0 — Ảnh xám chuẩn hóa
+                                </p>
+                                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                                  phân vị [1%, 99.5%] trên vùng não
+                                </p>
+                              </div>
+                              <div className="rounded-lg border border-border/80 bg-background/80 px-2.5 py-2">
+                                <p className="font-medium text-foreground">
+                                  Kênh 1 — CLAHE
+                                </p>
+                                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                                  lưới 8×8, clip=2.0 (rõ lõi khối u)
+                                </p>
+                              </div>
+                              <div className="rounded-lg border border-border/80 bg-background/80 px-2.5 py-2">
+                                <p className="font-medium text-foreground">
+                                  Kênh 2 — Sobel Edge
+                                </p>
+                                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                                  Gaussian 3×3 + biên khối u
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="mt-3 rounded-lg bg-primary/10 px-2.5 py-1.5 text-center font-mono text-[11px] font-medium text-primary">
+                            → ResNet-18 (Pretrained) → 3 lớp u não
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="rounded-lg border border-dashed border-border bg-muted/30 p-3 text-xs text-muted-foreground">
+                        Nhấn nút{" "}
+                        <span className="font-semibold text-foreground">
+                          &ldquo;Chạy dự đoán ({model.shortName})&rdquo;
+                        </span>{" "}
+                        bên trái để trích xuất 3 kênh thật từ OpenCV và xem kết quả phân loại.
+                      </div>
                     </div>
-                  </div>
+                  ) : (
+                    <div className="w-full max-w-md space-y-5">
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="space-y-1.5">
+                          <div className="aspect-square overflow-hidden rounded-xl border border-border bg-zinc-950 p-1">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={imagePreviewUrl}
+                              alt="Original MRI"
+                              className="h-full w-full rounded-lg object-contain"
+                            />
+                          </div>
+                          <p className="text-xs text-muted-foreground">Ảnh MRI gốc</p>
+                        </div>
+                        <div className="space-y-1.5">
+                          <div className="aspect-square overflow-hidden rounded-xl border border-border bg-zinc-950 p-1">
+                            <FeatureVisualizer
+                              imageSrc={imagePreviewUrl}
+                              feature={selectedFeature}
+                              viewMode="feature"
+                            />
+                          </div>
+                          <p className="text-xs text-muted-foreground">
+                            Xem trước: {FEATURE_OPTIONS[selectedFeature].shortLabel}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="rounded-lg border border-dashed border-border bg-muted/30 p-3 text-xs text-muted-foreground">
+                        Nhấn nút{" "}
+                        <span className="font-semibold text-foreground">
+                          &ldquo;Chạy dự đoán ({model.shortName})&rdquo;
+                        </span>{" "}
+                        bên trái để xem kết quả phân loại chi tiết.
+                      </div>
+                    </div>
+                  )
                 ) : (
                   <div className="space-y-3">
                     <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
