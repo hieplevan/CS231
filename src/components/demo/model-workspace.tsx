@@ -786,7 +786,7 @@ export function ModelWorkspace({ modelId }: ModelWorkspaceProps) {
                     </span>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    Ch0: <strong>Grayscale</strong> · Ch1: <strong>CLAHE</strong> · Ch2: <strong>Sobel Edge</strong>
+                    Kênh 0: <strong>Ảnh xám</strong> · Kênh 1: <strong>CLAHE</strong> · Kênh 2: <strong>Sobel</strong>
                   </p>
                   <p className="font-mono text-xs text-muted-foreground">
                     {FEATURE_OPTIONS[model.defaultFeature].vectorDim}
@@ -1519,146 +1519,9 @@ export function ModelWorkspace({ modelId }: ModelWorkspaceProps) {
               </Card>
 
               {/* Visual Inspection + Probabilities Grid */}
-              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                {/* Visual Inspection */}
-                <Card className="lg:col-span-6">
-                  <CardHeader className="pb-3">
-                    <CardTitle className="flex items-center gap-2 text-base">
-                      <Eye className="h-4 w-4 text-muted-foreground" />
-                      Trực quan hóa ảnh & đặc trưng
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <Tabs value={modelId === "svm" && inspectTab === "heatmap" ? "feature" : inspectTab} onValueChange={setInspectTab}>
-                      {modelId === "cnn-2" ? (
-                        <>
-                          <TabsList className="grid w-full grid-cols-3 gap-1">
-                            <TabsTrigger value="feature">Ch1: CLAHE</TabsTrigger>
-                            <TabsTrigger value="sobel">Ch2: Sobel Edge</TabsTrigger>
-                            <TabsTrigger value="original">Ch0: Grayscale</TabsTrigger>
-                          </TabsList>
-
-                          <TabsContent value="feature">
-                            <div className="aspect-square overflow-hidden rounded-xl border border-border bg-zinc-950 p-1">
-                              {result.visualizations?.clahe ? (
-                                /* eslint-disable-next-line @next/next/no-img-element */
-                                <img
-                                  src={result.visualizations.clahe}
-                                  alt="Kênh CLAHE (OpenCV)"
-                                  className="h-full w-full rounded-lg object-contain"
-                                />
-                              ) : (
-                                <FeatureVisualizer
-                                  imageSrc={imagePreviewUrl}
-                                  feature="clahe_sobel"
-                                  viewMode="feature"
-                                />
-                              )}
-                            </div>
-                            <p className="mt-2 text-xs text-muted-foreground">
-                              <strong>Ch1 — CLAHE</strong> (clipLimit=2.0, 8×8) làm nổi bật tương phản cục bộ vùng lõi khối u.
-                            </p>
-                          </TabsContent>
-
-                          <TabsContent value="sobel">
-                            <div className="aspect-square overflow-hidden rounded-xl border border-border bg-zinc-950 p-1">
-                              {result.visualizations?.sobel ? (
-                                /* eslint-disable-next-line @next/next/no-img-element */
-                                <img
-                                  src={result.visualizations.sobel}
-                                  alt="Kênh Sobel Edge (OpenCV)"
-                                  className="h-full w-full rounded-lg object-contain"
-                                />
-                              ) : (
-                                <FeatureVisualizer
-                                  imageSrc={imagePreviewUrl}
-                                  feature="hog"
-                                  viewMode="feature"
-                                />
-                              )}
-                            </div>
-                            <p className="mt-2 text-xs text-muted-foreground">
-                              <strong>Ch2 — Sobel Edge</strong> (Gaussian 3×3 + gradient) làm rõ ranh giới khối u (bảng màu Inferno).
-                            </p>
-                          </TabsContent>
-
-                          <TabsContent value="original">
-                            <div className="aspect-square overflow-hidden rounded-xl border border-border bg-zinc-950 p-1">
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img
-                                src={result.visualizations?.grayscale ?? imagePreviewUrl}
-                                alt="Kênh Grayscale chuẩn hóa"
-                                className="h-full w-full rounded-lg object-contain"
-                              />
-                            </div>
-                            <p className="mt-2 text-xs text-muted-foreground">
-                              <strong>Ch0 — Grayscale</strong> chuẩn hóa vùng não [1%, 99.5%]: {imageName}
-                            </p>
-                          </TabsContent>
-                        </>
-                      ) : (
-                        <>
-                          <TabsList className={cn("grid w-full gap-1", modelId === "svm" ? "grid-cols-2" : "grid-cols-3")}>
-                            <TabsTrigger value="feature">
-                              {result.featureLabel}
-                            </TabsTrigger>
-                            {modelId !== "svm" && (
-                              <TabsTrigger value="heatmap">Vùng chú ý</TabsTrigger>
-                            )}
-                            <TabsTrigger value="original">Ảnh gốc</TabsTrigger>
-                          </TabsList>
-
-                          <TabsContent value="feature">
-                            <div className="aspect-square overflow-hidden rounded-xl border border-border bg-zinc-950 p-1">
-                              <FeatureVisualizer
-                                imageSrc={imagePreviewUrl}
-                                feature={result.feature}
-                                viewMode="feature"
-                              />
-                            </div>
-                            <p className="mt-2 text-xs text-muted-foreground">
-                              Bản đồ đặc trưng{" "}
-                              <strong>{FEATURE_OPTIONS[result.feature].label}</strong>{" "}
-                              được trích xuất từ ảnh đầu vào.
-                            </p>
-                          </TabsContent>
-
-                          <TabsContent value="heatmap">
-                            <div className="aspect-square overflow-hidden rounded-xl border border-border bg-zinc-950 p-1">
-                              <FeatureVisualizer
-                                imageSrc={imagePreviewUrl}
-                                feature={result.feature}
-                                viewMode="heatmap"
-                                heatmapFocus={result.heatmapFocus}
-                              />
-                            </div>
-                            <p className="mt-2 text-xs text-muted-foreground">
-                              Mô phỏng vùng tập trung (Grad-CAM / ROI) mà mô hình{" "}
-                              {model.shortName} chú ý khi phân loại.
-                            </p>
-                          </TabsContent>
-
-                          <TabsContent value="original">
-                            <div className="aspect-square overflow-hidden rounded-xl border border-border bg-zinc-950 p-1">
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img
-                                src={imagePreviewUrl}
-                                alt="Original Brain MRI"
-                                className="h-full w-full rounded-lg object-contain"
-                              />
-                            </div>
-                            <p className="mt-2 text-xs text-muted-foreground">
-                              Ảnh MRI đầu vào gốc: {imageName}
-                            </p>
-                          </TabsContent>
-                        </>
-                      )}
-                    </Tabs>
-                  </CardContent>
-                </Card>
-
-                {/* Probability Distribution */}
-                <div className="space-y-6 lg:col-span-6">
+              {modelId === "cnn-2" ? (
+                <div className="space-y-6">
+                  {/* Probability Distribution (Full Width) */}
                   <Card>
                     <CardHeader className="pb-3">
                       <CardTitle className="flex items-center gap-2 text-base">
@@ -1680,7 +1543,7 @@ export function ModelWorkspace({ modelId }: ModelWorkspaceProps) {
                             >
                               {item.viLabel}
                             </span>
-                            <span className="font-mono font-semibold">
+                            <span className="font-mono font-semibold tabular-nums">
                               {item.probability.toFixed(1)}%
                             </span>
                           </div>
@@ -1694,8 +1557,199 @@ export function ModelWorkspace({ modelId }: ModelWorkspaceProps) {
                       ))}
                     </CardContent>
                   </Card>
+
+                  {/* 3-Channel OpenCV Visualization (Full Width, Side-by-Side) */}
+                  <Card>
+                    <CardHeader className="pb-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <CardTitle className="flex items-center gap-2 text-base">
+                          <Eye className="h-4 w-4 text-muted-foreground" />
+                          Trực quan hóa 3 kênh đầu vào (OpenCV)
+                        </CardTitle>
+                        <Badge variant="outline" className="font-mono text-[11px]">
+                          224×224×3
+                        </Badge>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                        <div className="space-y-2">
+                          <div className="aspect-square overflow-hidden rounded-xl border border-border bg-zinc-950 p-1">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={result.visualizations?.grayscale ?? imagePreviewUrl}
+                              alt="Kênh 0 — Ảnh xám chuẩn hóa"
+                              className="h-full w-full rounded-lg object-contain"
+                            />
+                          </div>
+                          <div>
+                            <p className="text-xs font-semibold text-foreground">
+                              Kênh 0 — Ảnh xám chuẩn hóa
+                            </p>
+                            <p className="text-[11px] text-muted-foreground">
+                              Phân vị [1%, 99.5%] trên vùng não
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="space-y-2">
+                          <div className="aspect-square overflow-hidden rounded-xl border border-border bg-zinc-950 p-1">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={result.visualizations?.clahe ?? imagePreviewUrl}
+                              alt="Kênh 1 — CLAHE"
+                              className="h-full w-full rounded-lg object-contain"
+                            />
+                          </div>
+                          <div>
+                            <p className="text-xs font-semibold text-foreground">
+                              Kênh 1 — CLAHE
+                            </p>
+                            <p className="text-[11px] text-muted-foreground">
+                              Lưới 8×8, clip=2.0 (rõ lõi u)
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="space-y-2">
+                          <div className="aspect-square overflow-hidden rounded-xl border border-border bg-zinc-950 p-1">
+                            {result.visualizations?.sobel ? (
+                              /* eslint-disable-next-line @next/next/no-img-element */
+                              <img
+                                src={result.visualizations.sobel}
+                                alt="Kênh 2 — Sobel Edge"
+                                className="h-full w-full rounded-lg object-contain"
+                              />
+                            ) : (
+                              <FeatureVisualizer
+                                imageSrc={imagePreviewUrl}
+                                feature="hog"
+                                viewMode="feature"
+                              />
+                            )}
+                          </div>
+                          <div>
+                            <p className="text-xs font-semibold text-foreground">
+                              Kênh 2 — Sobel Edge
+                            </p>
+                            <p className="text-[11px] text-muted-foreground">
+                              Gaussian 3×3 + biên (Inferno)
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
                 </div>
-              </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                  {/* Visual Inspection */}
+                  <Card className="lg:col-span-6">
+                    <CardHeader className="pb-3">
+                      <CardTitle className="flex items-center gap-2 text-base">
+                        <Eye className="h-4 w-4 text-muted-foreground" />
+                        Trực quan hóa ảnh & đặc trưng
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <Tabs value={modelId === "svm" && inspectTab === "heatmap" ? "feature" : inspectTab} onValueChange={setInspectTab}>
+                        <TabsList className={cn("grid w-full gap-1", modelId === "svm" ? "grid-cols-2" : "grid-cols-3")}>
+                          <TabsTrigger value="feature">
+                            {result.featureLabel}
+                          </TabsTrigger>
+                          {modelId !== "svm" && (
+                            <TabsTrigger value="heatmap">Vùng chú ý</TabsTrigger>
+                          )}
+                          <TabsTrigger value="original">Ảnh gốc</TabsTrigger>
+                        </TabsList>
+
+                        <TabsContent value="feature">
+                          <div className="aspect-square overflow-hidden rounded-xl border border-border bg-zinc-950 p-1">
+                            <FeatureVisualizer
+                              imageSrc={imagePreviewUrl}
+                              feature={result.feature}
+                              viewMode="feature"
+                            />
+                          </div>
+                          <p className="mt-2 text-xs text-muted-foreground">
+                            Bản đồ đặc trưng{" "}
+                            <strong>{FEATURE_OPTIONS[result.feature].label}</strong>{" "}
+                            được trích xuất từ ảnh đầu vào.
+                          </p>
+                        </TabsContent>
+
+                        <TabsContent value="heatmap">
+                          <div className="aspect-square overflow-hidden rounded-xl border border-border bg-zinc-950 p-1">
+                            <FeatureVisualizer
+                              imageSrc={imagePreviewUrl}
+                              feature={result.feature}
+                              viewMode="heatmap"
+                              heatmapFocus={result.heatmapFocus}
+                            />
+                          </div>
+                          <p className="mt-2 text-xs text-muted-foreground">
+                            Mô phỏng vùng tập trung (Grad-CAM / ROI) mà mô hình{" "}
+                            {model.shortName} chú ý khi phân loại.
+                          </p>
+                        </TabsContent>
+
+                        <TabsContent value="original">
+                          <div className="aspect-square overflow-hidden rounded-xl border border-border bg-zinc-950 p-1">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={imagePreviewUrl}
+                              alt="Original Brain MRI"
+                              className="h-full w-full rounded-lg object-contain"
+                            />
+                          </div>
+                          <p className="mt-2 text-xs text-muted-foreground">
+                            Ảnh MRI đầu vào gốc: {imageName}
+                          </p>
+                        </TabsContent>
+                      </Tabs>
+                    </CardContent>
+                  </Card>
+
+                  {/* Probability Distribution */}
+                  <div className="space-y-6 lg:col-span-6">
+                    <Card>
+                      <CardHeader className="pb-3">
+                        <CardTitle className="flex items-center gap-2 text-base">
+                          <Activity className="h-4 w-4 text-muted-foreground" />
+                          Phân bố xác suất các lớp
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-3.5">
+                        {result.probabilities.map((item, idx) => (
+                          <div key={item.id} className="space-y-1.5">
+                            <div className="flex items-center justify-between text-xs">
+                              <span
+                                className={cn(
+                                  "font-medium",
+                                  idx === 0
+                                    ? "text-foreground font-semibold"
+                                    : "text-muted-foreground"
+                                )}
+                              >
+                                {item.viLabel}
+                              </span>
+                              <span className="font-mono font-semibold">
+                                {item.probability.toFixed(1)}%
+                              </span>
+                            </div>
+                            <Progress
+                              value={item.probability}
+                              indicatorClassName={
+                                idx === 0 ? "bg-primary" : "bg-muted-foreground/40"
+                              }
+                            />
+                          </div>
+                        ))}
+                      </CardContent>
+                    </Card>
+                  </div>
+                </div>
+              )}
             </>
           )}
         </div>
