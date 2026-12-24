@@ -66,7 +66,7 @@ const NAV_GROUPS: NavGroup[] = [
         label: MODELS_CONFIG["cnn-1"].shortName,
         href: "/models/cnn-1",
         icon: Layers,
-        tag: "CNN",
+        tag: "ML",
       },
       {
         label: MODELS_CONFIG["cnn-2"].shortName,

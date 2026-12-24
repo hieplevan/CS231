@@ -1,6 +1,12 @@
 export type ModelId = "svm" | "cnn-1" | "cnn-2";
 
-export type FeatureType = "lbp" | "hog" | "intensity" | "original" | "clahe_sobel";
+export type FeatureType =
+  | "lbp"
+  | "hog"
+  | "intensity"
+  | "original"
+  | "clahe_sobel"
+  | "dwt_glcm";
 
 export interface FeatureOption {
   id: FeatureType;
@@ -93,6 +99,15 @@ export const FEATURE_OPTIONS: Record<FeatureType, FeatureOption> = {
     badge: "3-Ch Early Fusion",
     vectorDim: "224 × 224 × 3",
   },
+  dwt_glcm: {
+    id: "dwt_glcm",
+    label: "Brain ROI + 2D Haar DWT (4-Level) + GLCM (2×2)",
+    shortLabel: "DWT + GLCM",
+    description:
+      "Tách vùng sọ não Otsu (224×224), trích xuất 2D Haar Wavelet 4 mức (LL4 + 12 băng chi tiết) kết hợp GLCM 5 vùng, giảm chiều PCA(128).",
+    badge: "Wavelet + Texture",
+    vectorDim: "426 → 128 dims (PCA)",
+  },
   original: {
     id: "original",
     label: "Ảnh MRI gốc (Raw / Grayscale)",
@@ -126,21 +141,21 @@ export const MODELS_CONFIG: Record<ModelId, ModelConfig> = {
   },
   "cnn-1": {
     id: "cnn-1",
-    name: "CNN Model 1",
-    shortName: "CNN Model 1",
+    name: "CV + k-NN (DWT & GLCM)",
+    shortName: "CV + k-NN",
     badgeVariant: "purple",
     route: "/models/cnn-1",
     description:
-      "Mạng nơ-ron tích chập thứ nhất, hỗ trợ tiền xử lý HOG, Intensity hoặc ảnh gốc.",
-    defaultFeature: "hog",
-    supportedFeatures: ["lbp", "hog", "intensity", "original"],
+      "Tách vùng sọ não Otsu (Brain ROI), trích xuất đặc trưng đa phân giải 2D Haar Wavelet (DWT 4 mức) kết hợp GLCM lưới 2×2, giảm chiều PCA(128) và phân loại k-NN (k=11, Manhattan, bù lệch lớp α=1.0).",
+    defaultFeature: "dwt_glcm",
+    supportedFeatures: ["dwt_glcm"],
     apiEndpoint: "/api/predict/cnn-1",
     benchmark: {
-      accuracy: 92.7,
-      f1Score: 92.4,
-      precision: 93.1,
-      recall: 92.0,
-      avgLatencyMs: 64,
+      accuracy: 77.4,
+      f1Score: 76.8,
+      precision: 76.6,
+      recall: 79.6,
+      avgLatencyMs: 15,
     },
   },
   "cnn-2": {
