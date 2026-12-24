@@ -1,0 +1,6 @@
+torch
+torchvision
+opencv-python-headless
+numpy
+scikit-learn
+datasets
